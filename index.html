@@ -347,25 +347,39 @@
 (function () {
   'use strict';
 
+  var NEW_NAME = 'كاتدرائية مارمرقس الرسول بالكويت';
   var D = '[\\u064B-\\u065F\\u0670\\u0640]*';
+  var W = '[\\s\\u00A0]+';
+  var OPT_W = '[\\s\\u00A0]*';
   var KH = 'خ' + D + 'و' + D + 'ا' + D + 'ل' + D + 'د' + D;
+  var ALKH = '(?:ا' + D + 'ل' + D + ')?' + KH;
   var QR = 'ا' + D + 'ل' + D + 'ق' + D + 'ا' + D + 'ر' + D + '[ةه]' + D;
-  var BK = '(?:ب' + D + '\\s*)?' + KH;
-  var KN = 'ك' + D + 'ن' + D + 'ي' + D + 'س' + D + 'ة' + D;
-  var PRE = '(?:في\\s+|بقرية\\s+|قرية\\s+)?';
-  var SEP = '(?:\\s*[-–—•·|/،,]\\s*|\\s+)';
+  var BK = '(?:ب' + D + '[\\s\\u00A0*]*' + ')?' + ALKH;
+  var KN = 'ك' + D + 'ن' + D + 'ي' + D + 'س' + D + '[ةه]' + D;
+  var PRE = '(?:في' + W + '|بقرية' + W + '|قرية' + W + '|ب' + D + '[\\s\\u00A0]*' + ')?';
+  var SEP = '(?:' + OPT_W + '[-–—•·|/،,]' + OPT_W + '|' + W + ')';
 
-  var MK = '(?:ا' + D + 'ل' + D + 'م' + D + 'ل' + D + 'ا' + D + 'ك' + D + '\\s+م' + D + 'ي' + D + 'خ' + D + 'ا' + D + 'ئ' + D + 'ي' + D + 'ل' + D + ')';
-  var SH = '(?:و' + D + 'ا' + D + 'ل' + D + '[أا]' + D + 'ن' + D + 'ب' + D + 'ا' + D + '\\s+ش' + D + 'ن' + D + 'و' + D + 'د' + D + '[ةه]' + D + ')';
+  // تغطية كل صيغ اسم الكنيسة القديمة (الملاك / رئيس الملائكة الجليل / رئيس المتوحدين + أي «ب» أو «خوالد القارة» بعدها)
+  var RAIS = '(?:ر' + D + '[ئأا]' + D + 'ي' + D + 'س' + D + W + ')?';
+  var MALAK = 'ا' + D + 'ل' + D + 'م' + D + 'ل' + D + 'ا' + D + '(?:ئ' + D + 'ك' + D + '[ةه]|ك)' + D;
+  var GALIL = '(?:' + W + 'ا' + D + 'ل' + D + 'ج' + D + 'ل' + D + 'ي' + D + 'ل' + D + ')?';
+  var MIKHAIL = 'م' + D + 'ي' + D + 'خ' + D + 'ا' + D + 'ئ' + D + 'ي' + D + 'ل' + D;
+  var SHENOUDA = 'و' + D + 'ا' + D + 'ل' + D + '[أا]' + D + 'ن' + D + 'ب' + D + 'ا' + D + W + 'ش' + D + 'ن' + D + 'و' + D + 'د' + D + '[ةه]' + D;
+  var MUTAWAHID = '(?:' + W + 'ر' + D + '[ئأا]' + D + 'ي' + D + 'س' + D + W + 'ا' + D + 'ل' + D + 'م' + D + 'ت' + D + 'و' + D + 'ح' + D + 'د' + D + 'ي' + D + 'ن' + D + ')?';
+  var TRAIL_LOC = '(?:' + SEP + PRE + '\\*{0,2}' + BK + '(?:' + SEP + QR + ')?\\*{0,2}|' + W + '(?:ب' + D + '|في' + D + ')(?=\\s|$|[.،,؛:!؟)\\-–—•·|/]))?';
+
+  var OLD_CH_CORE = RAIS + MALAK + GALIL + W + MIKHAIL + OPT_W + SHENOUDA + MUTAWAHID;
+
   var RE_DETECT_KH = new RegExp(KH);
-  var RE_DETECT_OLD_CH = new RegExp(MK + '\\s*' + SH);
-  var RE_OLD_CH_FULL = new RegExp('(?:' + KN + '\\s+)?' + MK + '\\s*' + SH, 'g');
+  var RE_DETECT_OLD_CH = new RegExp(OLD_CH_CORE);
+  var RE_OLD_CH_FULL = new RegExp('(?:' + KN + W + ')?' + OLD_CH_CORE + TRAIL_LOC, 'g');
   var RE_STANDALONE_QR = new RegExp('^[ \\t]*[-–—•·|،,/(]*[ \\t]*' + QR + '[ \\t]*[-–—•·|،,/)]*[ \\t]*$');
-  var RE_KN_KH_QR = new RegExp(KN + '\\s+' + BK + SEP + QR, 'g');
-  var RE_PAREN = new RegExp('\\(\\s*' + PRE + BK + SEP + QR + '\\s*\\)', 'g');
-  var RE_LEAD_KH_QR = new RegExp('(?:[ \\t]*[-–—•·|،,/][ \\t]*|[ \\t]+)' + PRE + BK + SEP + QR, 'g');
-  var RE_BARE_KH_QR = new RegExp(PRE + BK + SEP + QR, 'g');
-  var RE_TRAIL_KH = new RegExp('(?:[ \\t]*[-–—•·|،,/][ \\t]*|[ \\t]+)?' + BK + '(?=\\s|$|[.،,؛:!؟)\\-–—•·|/])', 'g');
+  var RE_KN_KH_QR = new RegExp(KN + W + BK + SEP + QR, 'g');
+  var RE_PAREN = new RegExp('\\(\\s*' + PRE + BK + '(?:' + SEP + QR + ')?\\s*\\)', 'g');
+  var RE_LEAD_KH_QR = new RegExp('(?:[ \\t\\u00A0]*[-–—•·|،,/][ \\t\\u00A0]*|[ \\t\\u00A0]+)' + PRE + '\\*{0,2}' + BK + SEP + QR + '\\*{0,2}', 'g');
+  var RE_BARE_KH_QR = new RegExp(PRE + '\\*{0,2}' + BK + SEP + QR + '\\*{0,2}', 'g');
+  var RE_TRAIL_KH = new RegExp('(?:[ \\t\\u00A0]*[-–—•·|،,/][ \\t\\u00A0]*|[ \\t\\u00A0]+)?' + PRE + '\\*{0,2}' + BK + '\\*{0,2}(?=\\s|$|[.،,؛:!؟)\\-–—•·|/])', 'g');
+  var RE_DANGLING_B = new RegExp('(' + NEW_NAME + ')' + W + '(?:ب' + D + '|في' + D + ')(?=\\s|$|[.،,؛:!؟)\\-–—•·|/])', 'g');
 
   function cleanText(str) {
     if (typeof str !== 'string' || str.length < 4) return str;
@@ -376,12 +390,13 @@
     if (isSoloQr) return '';
 
     var out = str;
-    out = out.replace(RE_KN_KH_QR, 'كاتدرائية مارمرقس الرسول بالكويت');
-    out = out.replace(RE_OLD_CH_FULL, 'كاتدرائية مارمرقس الرسول بالكويت');
+    out = out.replace(RE_OLD_CH_FULL, NEW_NAME);
+    out = out.replace(RE_KN_KH_QR, NEW_NAME);
     out = out.replace(RE_PAREN, '');
     out = out.replace(RE_LEAD_KH_QR, '');
     out = out.replace(RE_BARE_KH_QR, '');
     out = out.replace(RE_TRAIL_KH, '');
+    out = out.replace(RE_DANGLING_B, '$1');
 
     var lines = out.split('\n');
     for (var i = 0; i < lines.length; i++) {
@@ -455,6 +470,53 @@
       return urlStr;
     }
   }
+
+  /* 0) تنظيف ردود بنك الأسئلة والمساعد الذكي من السيرفر قبل عرضها أو تخزينها محلياً */
+  try {
+    if (typeof window.fetch === 'function' && !window.fetch.__lsBrandPatched) {
+      var origFetch = window.fetch.bind(window);
+      var patchedFetch = function (input, init) {
+        var urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        var isAiBank = urlStr.indexOf('workers.dev') !== -1 &&
+          urlStr.indexOf('/live-sync') === -1 &&
+          urlStr.indexOf('/schedules') === -1;
+
+        var p = origFetch(input, init);
+        if (!isAiBank) return p;
+
+        return p.then(function (resp) {
+          if (!resp || !resp.ok) return resp;
+          var ct = (resp.headers && resp.headers.get('content-type')) || '';
+          if (ct.indexOf('application/json') === -1) return resp;
+          return resp.clone().json().then(function (data) {
+            if (!data || typeof data !== 'object') return resp;
+            var modified = false;
+            if (typeof data.reply === 'string') {
+              var cr = cleanText(data.reply);
+              if (cr !== data.reply) { data.reply = cr; modified = true; }
+            }
+            if (Array.isArray(data.items)) {
+              for (var i = 0; i < data.items.length; i++) {
+                var it = data.items[i];
+                if (it && typeof it.a === 'string') {
+                  var ca = cleanText(it.a);
+                  if (ca !== it.a) { it.a = ca; modified = true; }
+                }
+              }
+            }
+            if (!modified) return resp;
+            return new Response(JSON.stringify(data), {
+              status: resp.status,
+              statusText: resp.statusText,
+              headers: { 'Content-Type': 'application/json; charset=utf-8' }
+            });
+          }).catch(function () { return resp; });
+        });
+      };
+      patchedFetch.__lsBrandPatched = true;
+      window.fetch = patchedFetch;
+    }
+  } catch (e) {}
 
   /* 1) اعتراض رسم النصوص على Canvas (كروت الآيات والتهنئة والصور المُنشأة) */
   function patchCanvasProto(proto) {
