@@ -3153,7 +3153,7 @@
     }
   }
 
-  function personalizeHomeVotdCard(viewEl) {
+  function personalizeHomeVotdCard(viewEl, force) {
     var found = findExistingVotdCard(viewEl);
     if (!found) return;
     var card = found.card;
@@ -3161,11 +3161,16 @@
     var todayKey = getTodayKey();
     var verse = getPersonalVerseForDate(todayKey);
     var stats = computeStreakStats(loadStreakData());
+    var sig = todayKey + '|' + (stats.verseDone ? '1' : '0') + '|' + verse.r;
+
+    var wrap = card.querySelector('.bs-votd-wrap');
+    if (!force && wrap && wrap.getAttribute('data-bs-sig') === sig) {
+      return;
+    }
 
     card.setAttribute('data-bs-votd-card', '1');
     hideOrigVerseKeepButtons(card, heading, verse);
 
-    var wrap = card.querySelector('.bs-votd-wrap');
     if (!wrap) {
       wrap = document.createElement('div');
       wrap.className = 'bs-votd-wrap';
@@ -3181,6 +3186,7 @@
       }
     }
 
+    wrap.setAttribute('data-bs-sig', sig);
     wrap.textContent = '';
 
     var badge = document.createElement('div');
@@ -3226,14 +3232,23 @@
     wrap.appendChild(actions);
   }
 
-  function renderHomeStreakCard(viewEl) {
+  function renderHomeStreakCard(viewEl, force) {
     if (!viewEl) return;
     var data = loadStreakData();
     var stats = computeStreakStats(data);
     var prefs = loadNotifPrefs();
+    var sig = [
+      stats.todayKey, stats.streak, stats.bestStreak, stats.shields,
+      stats.verseDone ? 1 : 0, stats.bibleDone ? 1 : 0,
+      prefs.enabled ? 1 : 0, prefs.time
+    ].join('|');
 
     var card = document.getElementById('bs-streak-card');
-    if (!card) {
+    if (card && card.parentElement === viewEl && !force && card.getAttribute('data-bs-sig') === sig) {
+      return;
+    }
+    if (!card || card.parentElement !== viewEl) {
+      if (card) card.remove();
       card = document.createElement('section');
       card.id = 'bs-streak-card';
       card.setAttribute('aria-label', 'استريك قراءة الإنجيل وآية اليوم');
@@ -3244,6 +3259,7 @@
       }
     }
 
+    card.setAttribute('data-bs-sig', sig);
     card.textContent = '';
 
     var head = document.createElement('div');
@@ -3463,11 +3479,16 @@
     }
 
     var stats = computeStreakStats(loadStreakData());
+    var sig = stats.todayKey + '|' + (stats.bibleDone ? 1 : 0) + '|' + stats.streak;
+    if (existing && existing.parentElement === viewEl && existing.getAttribute('data-bs-sig') === sig) {
+      return;
+    }
     if (!existing) {
       existing = document.createElement('div');
       existing.id = 'bs-bible-done-wrap';
       viewEl.appendChild(existing);
     }
+    existing.setAttribute('data-bs-sig', sig);
     existing.textContent = '';
 
     var msg = document.createElement('span');
@@ -3568,14 +3589,27 @@
     setInterval(checkScheduledNotification, 60000);
     handleVotdEntry();
 
+    var OWN_IDS = { 'bs-streak-card': 1, 'bs-bible-done-wrap': 1, 'cs-countdown-card': 1, 'cs-schedule-card': 1, 'cs-bible-hint': 1 };
+    function isInjectedNode(n) {
+      return Boolean(n && n.nodeType === 1 && (OWN_IDS[n.id] || (n.classList && n.classList.contains('bs-votd-wrap'))));
+    }
+    function isInjectedMutation(m) {
+      var t = m.target;
+      if (t && t.closest && t.closest('#bs-streak-card, .bs-votd-wrap, [data-bs-votd-card], #bs-bible-done-wrap, #cs-countdown-card, #cs-schedule-card, #cs-bible-hint')) {
+        return true;
+      }
+      if (m.type === 'childList') {
+        var nodes = Array.prototype.slice.call(m.addedNodes).concat(Array.prototype.slice.call(m.removedNodes));
+        if (nodes.length > 0 && nodes.every(isInjectedNode)) return true;
+      }
+      return false;
+    }
+
     var viewEl = document.getElementById('view');
     if (viewEl && 'MutationObserver' in window) {
       new MutationObserver(function (mutations) {
         for (var i = 0; i < mutations.length; i++) {
-          var t = mutations[i].target;
-          if (t && t.closest && (t.closest('#bs-streak-card') || t.closest('.bs-votd-wrap') || t.closest('#bs-bible-done-wrap'))) {
-            continue;
-          }
+          if (isInjectedMutation(mutations[i])) continue;
           scheduleRefresh();
           break;
         }

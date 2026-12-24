@@ -621,13 +621,24 @@
     });
   }
 
-  function renderCountdownCard(viewEl) {
+  function renderCountdownCard(viewEl, force) {
     if (!viewEl) return;
-    var status = getLiturgicalStatus(new Date());
+    var now = new Date();
+    var status = getLiturgicalStatus(now);
     applyLiturgicalTheme(status);
+    var autoOn = isLiturgicalThemeAuto();
+    var sig = [
+      now.getFullYear(), now.getMonth(), now.getDate(),
+      status.theme, autoOn ? 1 : 0,
+      status.nextMajor ? (status.nextMajor.id + ':' + status.nextMajor.daysLeft) : ''
+    ].join('|');
 
     var card = document.getElementById('cs-countdown-card');
-    if (!card) {
+    if (card && card.parentElement === viewEl && !force && card.getAttribute('data-cs-sig') === sig) {
+      return;
+    }
+    if (!card || card.parentElement !== viewEl) {
+      if (card) card.remove();
       card = document.createElement('section');
       card.id = 'cs-countdown-card';
       card.setAttribute('aria-label', 'عدّاد الأعياد والأصوام والمميزات التفاعلية');
@@ -643,6 +654,7 @@
       }
     }
 
+    card.setAttribute('data-cs-sig', sig);
     card.textContent = '';
     var inner = document.createElement('div');
     inner.className = 'cs-cd-inner';
@@ -670,7 +682,6 @@
     leftInfo.appendChild(sBadge);
     leftInfo.appendChild(tRow);
 
-    var autoOn = isLiturgicalThemeAuto();
     var themeBtn = document.createElement('button');
     themeBtn.type = 'button';
     themeBtn.className = 'cs-theme-toggle';
@@ -680,7 +691,7 @@
       try { localStorage.setItem(THEME_PREF_KEY, next ? 'on' : 'off'); } catch (e) {}
       applyLiturgicalTheme(status);
       showToast(next ? '🎨 تم تفعيل الهوية الطقسية الحية حسب الموسم' : 'تم العودة للألوان الافتراضية');
-      renderCountdownCard(document.getElementById('view'));
+      renderCountdownCard(document.getElementById('view'), true);
     });
 
     top.appendChild(leftInfo);
@@ -2248,7 +2259,7 @@
             });
           }
           schedSyncState.synced = true;
-          if (isHomePage()) renderScheduleHomeCard(document.getElementById('view'));
+          if (isHomePage()) renderScheduleHomeCard(document.getElementById('view'), true);
           return data;
         }
         return null;
@@ -2733,7 +2744,7 @@
           }
 
           saveScheduleDataLocal(draft);
-          if (isHomePage()) renderScheduleHomeCard(document.getElementById('view'));
+          if (isHomePage()) renderScheduleHomeCard(document.getElementById('view'), true);
 
           if (res.mode === 'cloud') {
             schedSyncState.synced = true;
@@ -2825,15 +2836,28 @@
     });
   }
 
-  function renderScheduleHomeCard(viewEl) {
+  function renderScheduleHomeCard(viewEl, force) {
     if (!viewEl) return;
     var data = loadScheduleData();
     var todayName = JS_DOW_TO_AR[new Date().getDay()];
+    var sig = [
+      todayName,
+      data.updatedAt || 0,
+      (data.items || []).length,
+      (data.announcement || '').length,
+      schedSyncState.synced ? 1 : 0
+    ].join('|');
+
+    var card = document.getElementById('cs-schedule-card');
+    if (card && card.parentElement === viewEl && !force && card.getAttribute('data-cs-sig') === sig) {
+      return;
+    }
+
     var todayItems = (data.items || []).filter(function (it) { return it.day === todayName; });
     var specialItems = (data.items || []).filter(function (it) { return it.day === 'مناسبة خاصة'; });
 
-    var card = document.getElementById('cs-schedule-card');
-    if (!card) {
+    if (!card || card.parentElement !== viewEl) {
+      if (card) card.remove();
       card = document.createElement('section');
       card.id = 'cs-schedule-card';
       card.setAttribute('aria-label', 'مواعيد القداسات والخدمات');
@@ -2850,6 +2874,7 @@
       }
     }
 
+    card.setAttribute('data-cs-sig', sig);
     card.textContent = '';
 
     var head = document.createElement('div');
@@ -3024,14 +3049,29 @@
     scheduleRefresh();
     fetchSchedulesFromServer(false);
 
+    var OWN_IDS = { 'cs-countdown-card': 1, 'cs-schedule-card': 1, 'cs-bible-hint': 1, 'bs-streak-card': 1, 'bs-bible-done-wrap': 1 };
+    function isInjectedNode(n) {
+      return Boolean(n && n.nodeType === 1 && (OWN_IDS[n.id] || (n.classList && n.classList.contains('bs-votd-wrap'))));
+    }
+    function isInjectedMutation(m) {
+      var t = m.target;
+      if (t && t.closest && t.closest('#cs-countdown-card, #cs-schedule-card, #cs-bible-hint, #bs-streak-card, .bs-votd-wrap, [data-bs-votd-card], #bs-bible-done-wrap')) {
+        return true;
+      }
+      if (m.type === 'childList') {
+        var nodes = Array.prototype.slice.call(m.addedNodes).concat(Array.prototype.slice.call(m.removedNodes));
+        if (nodes.length > 0 && nodes.every(isInjectedNode)) return true;
+      }
+      return false;
+    }
+
     var viewEl = document.getElementById('view');
     if (viewEl) {
       viewEl.addEventListener('click', handleBibleVerseTap, true);
       if ('MutationObserver' in window) {
         new MutationObserver(function (mutations) {
           for (var i = 0; i < mutations.length; i++) {
-            var t = mutations[i].target;
-            if (t && t.closest && (t.closest('#cs-countdown-card') || t.closest('#cs-schedule-card') || t.closest('#cs-bible-hint'))) continue;
+            if (isInjectedMutation(mutations[i])) continue;
             scheduleRefresh();
             break;
           }

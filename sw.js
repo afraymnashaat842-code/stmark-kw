@@ -1,5 +1,5 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'stmark-kw-offline-v24';
+const CACHE_NAME = 'stmark-kw-offline-v25';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
