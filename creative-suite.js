@@ -1169,7 +1169,7 @@
 
   function transliterateToCoptic(rawName) {
     var clean = String(rawName || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').trim();
-    if (!clean) return { coptic: 'Ⲙⲓⲭⲁⲏⲗ', pron: 'ميخائيل', meaning: 'من مثل الله؟ — اكتب اسمك في الأعلى' };
+    if (!clean) return { coptic: 'Ⲙⲁⲣⲕⲟⲥ', pron: 'ماركوس', meaning: 'كاروز الديار المصرية — اكتب اسمك في الأعلى' };
 
     var words = clean.split(/\s+/);
     var copticWords = [];
@@ -1367,7 +1367,7 @@
       }
     } else {
       // Coptic Name Wallpaper Mode
-      var copticStr = opts.coptic || 'Ⲙⲓⲭⲁⲏⲗ';
+      var copticStr = opts.coptic || 'Ⲙⲁⲣⲕⲟⲥ';
       var cSize = copticStr.length > 14 ? 86 : (copticStr.length > 9 ? 110 : 132);
       ctx.fillStyle = th.gold;
       ctx.font = 'bold ' + cSize + 'px "Segoe UI", "Noto Sans Coptic", "Antinoou", "Arial Unicode MS", sans-serif';
@@ -1386,7 +1386,7 @@
       // Arabic Name
       ctx.fillStyle = th.text;
       ctx.font = 'bold 76px "Segoe UI", Tahoma, sans-serif';
-      ctx.fillText(opts.arabicName || 'ميخائيل', w / 2, h * 0.58);
+      ctx.fillText(opts.arabicName || 'مرقس', w / 2, h * 0.58);
 
       // Meaning
       if (opts.meaning) {
@@ -1417,7 +1417,7 @@
     openModal('Ⲁ اسمك بالقبطي — مصمم خلفية الموبايل', function (body) {
       var curTheme = WALLPAPER_THEMES[0];
       var curVerse = WALLPAPER_VERSES[0];
-      var curName = 'إفرايم';
+      var curName = 'مرقس';
 
       var inputRow = document.createElement('div');
       inputRow.className = 'cs-coptic-input-row';
@@ -1519,7 +1519,7 @@
       var latestInfo = null;
 
       function updatePreview() {
-        curName = (inp.value || '').trim() || 'ميخائيل';
+        curName = (inp.value || '').trim() || 'مرقس';
         latestInfo = transliterateToCoptic(curName);
 
         resBox.textContent = '';

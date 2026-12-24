@@ -1,8 +1,11 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'stmark-kw-offline-v23';
+const CACHE_NAME = 'stmark-kw-offline-v24';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
+  "./js/ai-smart-upgrade.js",
+  "./js/ai-assistant.js",
+  "./data/qa-db.js",
   "./main.js",
   "./manifest.json",
   "./package.json",

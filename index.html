@@ -9,7 +9,6 @@
   <meta property="og:site_name" content="كاتدرائية مارمرقس الرسول بالكويت">
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" href="assets/icon.svg">
-  <link rel="manifest" href="manifest.json">
 <!-- PWA_HEAD_START -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4a0f1f">
@@ -359,7 +358,7 @@
   var PRE = '(?:في' + W + '|بقرية' + W + '|قرية' + W + '|ب' + D + '[\\s\\u00A0]*' + ')?';
   var SEP = '(?:' + OPT_W + '[-–—•·|/،,]' + OPT_W + '|' + W + ')';
 
-  // تغطية كل صيغ اسم الكنيسة القديمة (الملاك / رئيس الملائكة الجليل / رئيس المتوحدين + أي «ب» أو «خوالد القارة» بعدها)
+  // توحيد اسم الكنيسة تلقائياً في كل الصفحات والردود
   var RAIS = '(?:ر' + D + '[ئأا]' + D + 'ي' + D + 'س' + D + W + ')?';
   var MALAK = 'ا' + D + 'ل' + D + 'م' + D + 'ل' + D + 'ا' + D + '(?:ئ' + D + 'ك' + D + '[ةه]|ك)' + D;
   var GALIL = '(?:' + W + 'ا' + D + 'ل' + D + 'ج' + D + 'ل' + D + 'ي' + D + 'ل' + D + ')?';
