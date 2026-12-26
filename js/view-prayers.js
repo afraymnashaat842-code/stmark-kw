@@ -16,17 +16,33 @@ Views.agpeya = (id) => {
   const cur = currentHour();
   if (!id) {
     const tr = store.get('tracker', {})[todayKey()] || {};
+    const doneN = AGPEYA_HOURS.filter(h => tr[h.id]).length;
     return {
       title: 'الأجبية المقدسة - صلوات الساعات السبع',
       html: `
-        <p class="muted">«سبع مرات في النهار سبحتك على أحكام عدلك» (مز ١١٩: ١٦٤). الساعة الأقرب لوقتك الآن مميزة بإطار ذهبي.</p>
-        <div class="grid g3">${AGPEYA_HOURS.map(h => `<a class="card hour-card ${h.id === cur.id ? 'now' : ''}" href="#/agpeya/${h.id}">
-          <div class="row" style="justify-content:space-between"><span class="time">${h.time}</span><span class="muted" style="font-size:12.5px">${h.ordinal}</span></div>
-          <h3 style="margin:6px 0">${tr[h.id] ? '✅ ' : '🕯 '}${h.name}</h3>
-          <div class="muted" style="font-size:14px">${esc(h.mystery)}</div></a>`).join('')}</div>
-        <h2>صلوات أخرى من ملحق الأجبية</h2>
-        <div class="grid g3">${AGPEYA_EXTRA.map(p => `<a class="card" style="margin:0;text-decoration:none;color:inherit" href="#/agpeya/extra-${p.id}">
-          <b>🙏 ${esc(p.title)}</b><div class="muted" style="font-size:13.5px;margin-top:4px">${esc(p.text.slice(0, 75))}…</div></a>`).join('')}</div>`,
+        <div class="mc-hero" style="margin-bottom:12px">
+          <div class="mc-hero-top">
+            <div>
+              <div class="mc-hero-greet">🕯 الأجبية المقدسة</div>
+              <div class="mc-hero-church">«سبع مرات في النهار سبّحتك على أحكام عدلك» (مز ١١٩: ١٦٤)</div>
+            </div>
+            <div class="mc-hero-day">${doneN} / ${AGPEYA_HOURS.length} اليوم</div>
+          </div>
+        </div>
+        <div class="mc-hour-grid">${AGPEYA_HOURS.map(h => `<a class="mc-hour-sq ${h.id === cur.id ? 'mc-now' : ''} ${tr[h.id] ? 'mc-done' : ''}" href="#/agpeya/${h.id}">
+          <div class="mc-hour-top">
+            <span class="mc-hour-time">${esc(h.time)}</span>
+            ${h.id === cur.id ? '<span class="mc-now-pill">الآن</span>' : (tr[h.id] ? '<span class="mc-done-pill">✅ تمّت</span>' : `<span class="muted" style="font-size:11.5px">${esc(h.ordinal)}</span>`)}
+          </div>
+          <b class="mc-hour-name">${tr[h.id] ? '✅ ' : '🕯 '}${esc(h.name)}</b>
+          <small class="mc-hour-mys">${esc(h.mystery)}</small>
+        </a>`).join('')}</div>
+        <div class="mc-sec-hdr" style="margin-top:18px"><span>🙏 صلوات ملحق الأجبية</span></div>
+        <div class="mc-bento-core">${AGPEYA_EXTRA.map(p => `<a class="mc-core mc-c-burg" href="#/agpeya/extra-${p.id}">
+          <span class="mc-core-ic">🙏</span>
+          <b>${esc(p.title)}</b>
+          <small>${esc(p.text.slice(0, 48))}…</small>
+        </a>`).join('')}</div>`,
     };
   }
   if (id.startsWith('extra-')) {
@@ -269,22 +285,27 @@ Views.hymns = (secSel, subSel) => {
 
   const occasions = sec === 'alhan' ? [...new Set(list.map(h => (h.occasion || '').trim()).filter(Boolean))] : [];
   const autoOpen = list.length <= 10;
+  const hFont = store.get('lit_font', 'normal');
+  const hCols = store.get('lit_cols', 'stack');
+  const hFontCls = hFont === 'bold' ? 'lit-font-bold' : hFont === 'naskh' ? 'lit-font-naskh' : '';
 
   return {
     title: 'الألحان القبطية والترانيم والمدائح',
-    html: `
+    html: `<div class="${hFontCls}">
       <div class="tabs" style="margin-bottom:8px">${mainTabs.map(([k, lbl]) => `<a class="${k === sec ? 'on' : ''}" href="#/hymns/${k}" style="font-weight:700">${esc(lbl)}</a>`).join('')}</div>
 
       ${subTabs.length > 1 ? `<div class="tabs" style="font-size:13.5px;margin-bottom:12px">${subTabs.map(([k, lbl]) => `<a class="${k === sub ? 'on' : ''}" href="#/hymns/${sec}/${encodeURIComponent(k)}">${esc(lbl)}</a>`).join('')}</div>` : ''}
 
-      <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
-        <input type="search" id="hf" placeholder="${sec === 'taraneem' ? 'ابحث باسم الترنيمة أو كلماتها...' : 'ابحث باسم اللحن أو العيد بالعربي أو القبطي المعرّب...'}" style="flex:1;min-width:220px">
-        ${occasions.length > 1 ? `<select id="hocc" style="max-width:230px"><option value="">📅 كل المناسبات والأعياد (${occasions.length})</option>${occasions.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>` : ''}
+      <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:6px">
+        <input type="search" id="hf" placeholder="${sec === 'taraneem' ? '🔍 ابحث باسم الترنيمة أو المديح (مثل: سباني حبك)...' : sec === 'madaeh' ? '🔍 ابحث في المدايح (مثل: سباني حبك، العليقة، يا مريم)...' : '🔍 ابحث باسم اللحن أو العيد بالعربي أو القبطي المعرّب...'}" style="flex:1;min-width:210px">
+        ${occasions.length > 1 ? `<select id="hocc" style="max-width:220px"><option value="">📅 كل المناسبات والأعياد (${occasions.length})</option>${occasions.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>` : ''}
         <button class="btn ghost sm" data-action="hymn-toggle-all" data-open="${autoOpen ? '1' : '0'}">${autoOpen ? '📂 طيّ الكل' : '📂 فتح الكل'}</button>
-        ${sec === 'alhan' ? `<button class="btn ghost sm" data-action="hymn-toggle-coptic">${showCoptic ? '👁 إخفاء القبطي' : '👁 إظهار القبطي'}</button>` : ''}
-        <button class="btn gold sm" data-action="hymn-toggle-add">➕ إضافة ${sec === 'taraneem' ? 'ترنيمة' : 'لحن'}</button>
+        ${sec === 'alhan' ? `<button class="btn ghost sm" data-action="hymn-toggle-coptic">${showCoptic ? 'Ⲁ إخفاء القبطي' : 'Ⲁ إظهار القبطي'}</button>` : ''}
+        ${sec === 'alhan' && showCoptic ? `<button class="btn ghost sm" data-action="lit-set-cols" data-v="${hCols === '2col' ? 'stack' : '2col'}">${hCols === '2col' ? 'تحت بعض' : 'عمودين'}</button>` : ''}
+        <button class="btn gold sm" data-action="hymn-toggle-add">➕ إضافة</button>
         <button class="btn ghost sm" data-action="fs" data-d="-1">أ-</button>
         <button class="btn ghost sm" data-action="fs" data-d="1">أ+</button>
+        <button class="btn ghost sm" data-action="lit-font" data-v="${hFont === 'normal' ? 'bold' : hFont === 'bold' ? 'naskh' : 'normal'}">🔤 ${hFont === 'bold' ? 'عريض' : hFont === 'naskh' ? 'نسخ' : 'عادي'}</button>
       </div>
 
       <div class="card" id="add-hymn-box" style="display:none;border-color:var(--gold)">
@@ -335,24 +356,29 @@ Views.hymns = (secSel, subSel) => {
               ${h.id && !h.custom ? `<button class="btn ghost sm" data-action="hymn-audio" data-id="${esc(h.id)}" data-box="#haud-${i}">🎧 MP3</button>` : ''}
               ${h.custom ? `<button class="btn ghost sm" data-action="hymn-del-custom" data-id="${esc(h.id)}">🗑 حذف</button>` : ''}
             </div>
-            ${h.coptic && showCoptic ? `<div class="coptic-line" style="margin-bottom:8px">${esc(h.coptic)}</div>` : ''}
-            <p class="prayer" id="hm-${i}" style="white-space:pre-line">${esc(h.text)}</p>
+            ${h.coptic && showCoptic
+              ? `<div class="lit-bilingual ${hCols === '2col' ? 'cols-2' : ''}">
+                  <div class="lit-col-box"><div class="lit-col-lbl">📖 العربي</div><p class="prayer" id="hm-${i}" style="white-space:pre-line">${esc(h.text)}</p></div>
+                  <div class="lit-col-box lit-col-coptic"><div class="lit-col-lbl">Ⲁ القبطي المعرّب</div><p class="prayer" style="white-space:pre-line">${esc(h.coptic)}</p></div>
+                </div>`
+              : `<p class="prayer" id="hm-${i}" style="white-space:pre-line">${esc(h.text)}</p>`}
             <div id="haud-${i}" style="margin:6px 0"></div>
           </div>
         </details>`;
-      }).join('')}</div>`}`,
+      }).join('')}</div>`}</div>`,
     after: () => {
       const inp = $('#hf');
       const occSel = $('#hocc');
       const cntEl = $('#hcount');
       const unitLbl = sec === 'taraneem' ? 'ترنيمة' : sec === 'madaeh' ? 'مديح' : 'لحن';
+      const smartNorm = (s) => normAr(s).replace(/سابني/g, 'سباني').replace(/العدرا/g, 'العذراء').replace(/مدايح/g, 'مدائح');
       const applyFilter = () => {
-        const q = normAr(inp ? inp.value : '');
+        const q = smartNorm(inp ? inp.value : '');
         const occ = occSel ? occSel.value : '';
         let shown = 0;
         $$('.hitem').forEach(a => {
           const okOcc = !occ || a.dataset.occ === occ;
-          const okQ = !q || normAr(a.dataset.t).includes(q);
+          const okQ = !q || smartNorm(a.dataset.t).includes(q);
           const ok = okOcc && okQ;
           a.style.display = ok ? '' : 'none';
           if (ok) {
