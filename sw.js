@@ -1,6 +1,6 @@
 /* sw.js — محرك الأوفلاين الكامل ١٠٠٪ (يشمل الـ ١١ موسماً كاملة للألحان) */
-const CACHE_NAME = 'stmark-kw-offline-v26';
-const UPDATE_NOTE = 'واجهة الأقسام الجديدة + زر المواعيد + نظام إشعار التحديث التلقائي';
+const CACHE_NAME = 'stmark-kw-offline-v27';
+const UPDATE_NOTE = 'تحديث وتنقيح القراءات والقداسات والمدائح والقبطي المعرّب';
 const PRECACHE_URLS = [
   "./index.html",
   "./creative-suite.js",
